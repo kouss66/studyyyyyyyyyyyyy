@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Multi-Agent Study Planner</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Multi-Agent Study Planner</h1>
+            <p class="subtitle">AI-Powered Collaborative Planning System</p>
+        </header>
+
+        <!-- API Configuration -->
+        <div class="config-section">
+            <h2>⚙️ LLM Configuration</h2>
+            <div class="api-selector">
+                <label for="apiProvider">Select LLM Provider:</label>
+                <select id="apiProvider">
+                    <option value="groq">Groq (Recommended - Fast & Free)</option>
+                    <option value="together">Together AI</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="huggingface">Hugging Face</option>
+                    <option value="local">Local (Ollama/LM Studio)</option>
+                </select>
+                <button id="showApiInfo" class="btn-link">How to get API keys?</button>
+            </div>
+
+            <div class="api-config">
+                <div class="form-group">
+                    <label for="apiKey">API Key:</label>
+                    <input type="password" id="apiKey" placeholder="Enter your API key">
+                    <small class="help-text">Get free API key from provider's website</small>
+                </div>
+                
+                <div class="form-group" id="localUrlGroup" style="display: none;">
+                    <label for="localUrl">Local Server URL:</label>
+                    <input type="text" id="localUrl" value="http://localhost:11434">
+                </div>
+
+                <div class="form-group">
+                    <label for="modelSelect">Model:</label>
+                    <select id="modelSelect">
+                        <option value="llama-3.1-8b-instant">Llama 3.1 8B</option>
+                    </select>
+                </div>
+
+                <button id="testConnection" class="btn-secondary">Test Connection</button>
+                <span id="connectionStatus"></span>
+            </div>
+        </div>
+
+        <!-- Study Plan Input -->
+        <div class="input-section">
+            <h2>📚 Study Plan Requirements</h2>
+            <form id="planForm">
+                <div class="form-group">
+                    <label for="subject">Subject/Topic:</label>
+                    <input type="text" id="subject" placeholder="e.g., Machine Learning, Spanish, Guitar" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="currentLevel">Current Level:</label>
+                        <select id="currentLevel" required>
+                            <option value="complete-beginner">Complete Beginner</option>
+                            <option value="beginner">Beginner</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="targetLevel">Target Level:</label>
+                        <select id="targetLevel" required>
+                            <option value="basic">Basic Understanding</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="advanced">Advanced</option>
+                            <option value="expert">Expert/Professional</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="hoursPerWeek">Hours per Week:</label>
+                        <input type="number" id="hoursPerWeek" min="1" max="60" value="10" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="deadline">Target Deadline:</label>
+                        <input type="date" id="deadline">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="goals">Specific Goals:</label>
+                    <textarea id="goals" rows="3" placeholder="e.g., Build portfolio, pass certification"></textarea>
+                </div>
+
+                <button type="submit" id="generateBtn" class="btn-primary">
+                    🚀 Generate Study Plan
+                </button>
+            </form>
+        </div>
+
+        <!-- Agent Collaboration -->
+        <div id="agentsSection" class="hidden">
+            <h2>🤝 Agent Collaboration</h2>
+            <div class="agents-grid">
+                <div class="agent-card" data-agent="curriculum">
+                    <div class="agent-header">
+                        <div class="agent-icon">📚</div>
+                        <div class="agent-info">
+                            <h3>Curriculum Agent</h3>
+                            <span class="agent-status" id="curriculumStatus">Idle</span>
+                        </div>
+                    </div>
+                    <div class="agent-output" id="curriculumOutput"></div>
+                </div>
+
+                <div class="agent-card" data-agent="time">
+                    <div class="agent-header">
+                        <div class="agent-icon">⏱️</div>
+                        <div class="agent-info">
+                            <h3>Time Estimation Agent</h3>
+                            <span class="agent-status" id="timeStatus">Idle</span>
+                        </div>
+                    </div>
+                    <div class="agent-output" id="timeOutput"></div>
+                </div>
+
+                <div class="agent-card" data-agent="critic">
+                    <div class="agent-header">
+                        <div class="agent-icon">🔍</div>
+                        <div class="agent-info">
+                            <h3>Critic Agent</h3>
+                            <span class="agent-status" id="criticStatus">Idle</span>
+                        </div>
+                    </div>
+                    <div class="agent-output" id="criticOutput"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Plan -->
+        <div id="finalPlanSection" class="hidden">
+            <h2>✨ Validated Study Plan</h2>
+            <div class="final-plan" id="finalPlanContent"></div>
+            <div class="plan-actions">
+                <button id="copyPlan" class="btn-secondary">📋 Copy</button>
+                <button id="exportJSON" class="btn-secondary">💾 JSON</button>
+            </div>
+        </div>
+        <div id="apiInfoModal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h3>🔑 Get API Keys</h3>
+                <div class="api-info">
+                    <div class="provider-card">
+                        <h4>Groq (Fastest)</h4>
+                        <p>Free tier, very fast</p>
+                        <a href="https://console.groq.com" target="_blank">Get Key →</a>
+                    </div>
+                    <div class="provider-card">
+                        <h4>Together AI</h4>
+                        <p>Free credits</p>
+                        <a href="https://api.together.xyz" target="_blank">Get Key →</a>
+                    </div>
+                    <div class="provider-card">
+                        <h4>Local (Ollama)</h4>
+                        <p>No key needed</p>
+                        <a href="https://ollama.ai" target="_blank">Download →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="llm-client.js"></script>
+    <script src="agents.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
